@@ -167,8 +167,9 @@ end
 local textPending = false
 local function UpdateText()
 	textPending = false
+	-- 접속 직후(ADDON_LOADED)나 배틀넷 연결 전에는 친구 수가 아직 없어 nil이 온다
 	local _, numBNetOnline = BNGetNumFriends()
-	F.SetText(Text, F.Label(FRIENDS).." "..(C_FriendList.GetNumOnlineFriends() + numBNetOnline))
+	F.SetText(Text, F.Label(FRIENDS).." "..((C_FriendList.GetNumOnlineFriends() or 0) + (numBNetOnline or 0)))
 end
 
 local function ScheduleTextUpdate()
@@ -270,9 +271,10 @@ end)
 
 -- 툴팁: 접속 중인 친구 목록
 Stat:SetScript("OnEnter", function(self)
-	local numberOfFriends = C_FriendList.GetNumFriends()
-	local onlineFriends = C_FriendList.GetNumOnlineFriends()
+	local numberOfFriends = C_FriendList.GetNumFriends() or 0
+	local onlineFriends = C_FriendList.GetNumOnlineFriends() or 0
 	local totalBNet, numBNetOnline = BNGetNumFriends()
+	totalBNet, numBNetOnline = totalBNet or 0, numBNetOnline or 0
 	local totalOnline = onlineFriends + numBNetOnline
 
 	if totalOnline == 0 then return end
