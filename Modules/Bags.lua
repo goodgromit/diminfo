@@ -17,12 +17,34 @@ local function Update()
 	F.SetText(Text, F.Label(BAGSLOT).." "..free.."/"..total)
 end
 
+-- 회색 아이템 개수와 상점 판매 예상 금액 (자동 판매와 같은 가방 범위)
+local function GetJunkValue()
+	local count, value = 0, 0
+	for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue then
+				local sellPrice = select(11, C_Item.GetItemInfo(info.itemID))
+				count = count + 1
+				value = value + (sellPrice or 0) * (info.stackCount or 1)
+			end
+		end
+	end
+	return count, value
+end
+
 Stat:SetScript("OnEnter", function(self)
 	F.OpenTooltip(self, true)
 	GameTooltip:AddDoubleLine(BAGSLOT, free, 0, .6, 1, 0, .6, 1)
 	GameTooltip:AddLine(" ")
 	GameTooltip:AddDoubleLine(TOTAL, total, .6, .8, 1, 1, 1, 1)
 	GameTooltip:AddDoubleLine(USE, total - free, .6, .8, 1, 1, 1, 1)
+
+	local junkCount, junkValue = GetJunkValue()
+	if junkValue > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddDoubleLine(format("%s (%d)", L["Junk value"], junkCount), GetMoneyString(junkValue, true), .6, .8, 1, 1, 1, 1)
+	end
 	F.AddFooter(L["AutoSell junk"]..F.OnOff(diminfo.AutoSell))
 	GameTooltip:Show()
 end)

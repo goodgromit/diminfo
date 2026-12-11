@@ -35,6 +35,8 @@ if GetLocale() == "zhTW" then
 		["Lowest"] = "最低",
 		["Reverse"] = "反向",
 		["Wheel to page"] = "滾輪翻頁",
+		["Junk value"] = "灰色物品預估售價",
+		["Repair estimate"] = "預估修理費",
 	}
 elseif GetLocale() == "zhCN" then
 	L = {
@@ -68,6 +70,8 @@ elseif GetLocale() == "zhCN" then
 		["Lowest"] = "最低",
 		["Reverse"] = "反向",
 		["Wheel to page"] = "滚轮翻页",
+		["Junk value"] = "灰色物品预估售价",
+		["Repair estimate"] = "预估修理费",
 	}
 elseif GetLocale() == "koKR" then
 	L = {
@@ -101,6 +105,8 @@ elseif GetLocale() == "koKR" then
 		["Lowest"] = "최저",
 		["Reverse"] = "역순",
 		["Wheel to page"] = "휠로 넘기기",
+		["Junk value"] = "회색 아이템 판매 예상",
+		["Repair estimate"] = "예상 수리비",
 	}
 else
 	L = {
@@ -134,6 +140,8 @@ else
 		["Lowest"] = "Lowest",
 		["Reverse"] = "reverse",
 		["Wheel to page"] = "wheel to page",
+		["Junk value"] = "Junk sell estimate",
+		["Repair estimate"] = "Estimated repair",
 	}
 end
 

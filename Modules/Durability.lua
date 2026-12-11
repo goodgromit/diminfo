@@ -106,6 +106,22 @@ local function Update()
 	F.SetText(Text, text)
 end
 
+-- 착용 장비 예상 수리비: 닳은 장비의 툴팁 정보(repairCost)를 더한다.
+-- 상인 평판 할인은 빠지므로 실제 비용은 조금 적을 수 있다. 가방 속 장비는 포함하지 않는다.
+local function GetRepairEstimate()
+	local total = 0
+	for _, slot in ipairs(slots) do
+		if slot[4] > 0 and slot[3] < slot[4] then
+			local data = C_TooltipInfo.GetInventoryItem("player", slot[1])
+			local cost = data and data.repairCost
+			if type(cost) == "number" and not issecretvalue(cost) then
+				total = total + cost
+			end
+		end
+	end
+	return total
+end
+
 Stat:SetScript("OnEnter", function(self)
 	F.OpenTooltip(self, true)
 
@@ -126,6 +142,12 @@ Stat:SetScript("OnEnter", function(self)
 		else
 			GameTooltip:AddDoubleLine(slot[2], L["none"], 1, 1, 1, 1, 1, 1)
 		end
+	end
+
+	local repairCost = GetRepairEstimate()
+	if repairCost > 0 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddDoubleLine(L["Repair estimate"], GetMoneyString(repairCost, true), .6, .8, 1, 1, 1, 1)
 	end
 
 	F.AddFooter(L["AutoRepair"]..F.OnOff(diminfo.AutoRepair), .4, .78, 1)
