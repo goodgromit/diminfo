@@ -33,6 +33,8 @@ if GetLocale() == "zhTW" then
 		["Current money"] = "目前持有金錢",
 		["Session time"] = "登入時間",
 		["Lowest"] = "最低",
+		["Reverse"] = "反向",
+		["Wheel to page"] = "滾輪翻頁",
 	}
 elseif GetLocale() == "zhCN" then
 	L = {
@@ -64,6 +66,8 @@ elseif GetLocale() == "zhCN" then
 		["Current money"] = "当前持有金钱",
 		["Session time"] = "登录时间",
 		["Lowest"] = "最低",
+		["Reverse"] = "反向",
+		["Wheel to page"] = "滚轮翻页",
 	}
 elseif GetLocale() == "koKR" then
 	L = {
@@ -95,6 +99,8 @@ elseif GetLocale() == "koKR" then
 		["Current money"] = "현재 소지금",
 		["Session time"] = "접속 시간",
 		["Lowest"] = "최저",
+		["Reverse"] = "역순",
+		["Wheel to page"] = "휠로 넘기기",
 	}
 else
 	L = {
@@ -126,6 +132,8 @@ else
 		["Current money"] = "Current money",
 		["Session time"] = "Session time",
 		["Lowest"] = "Lowest",
+		["Reverse"] = "reverse",
+		["Wheel to page"] = "wheel to page",
 	}
 end
 

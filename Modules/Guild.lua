@@ -6,7 +6,8 @@ if not C.Guild then return end
 local Stat, Text = F.CreateStat("diminfo_Guild", C.GuildPoint, "Guild")
 
 local CLASS_COLORS = CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS
-local MAX_SHOWN = 39			-- 툴팁에 표시할 최대 길드원 수
+local PAGE_SIZE = 30			-- 툴팁 한 페이지에 표시할 길드원 수 (넘으면 마우스 휠로 페이지를 넘긴다)
+local MENU_MAX_HEIGHT = 400		-- 초대/귓속말 메뉴가 이 높이를 넘으면 메뉴 안에서 스크롤한다
 local FULL_SCAN_INTERVAL = 30	-- 명단 갱신 신호로 하는 전체 확인의 최소 간격(초)
 local HOVER_COOLDOWN = 1		-- 마우스를 올렸을 때 하는 전체 확인의 쿨타임(초)
 local RETRY_DELAY = 5			-- 길드 데이터를 읽을 수 없을 때 다시 시도하기까지(초)
@@ -16,7 +17,7 @@ local activezone, inactivezone = {r = 0.3, g = 1.0, b = 0.3}, {r = .65, g = .65,
 local friendOnline = gsub(ERR_FRIEND_ONLINE_SS, "\124Hplayer:%%s\124h%[%%s%]\124h", "")
 local friendOffline = gsub(ERR_FRIEND_OFFLINE_S, "%%s", "")
 
--- 정렬 기준 (diminfo.Sort에 번호를 저장한다)
+-- 정렬 기준 (diminfo.Sort에 번호, diminfo.SortReverse에 역순 여부를 저장한다)
 local sortOptions = {
 	{key = "name", label = NAME},
 	{key = "rankOrder", label = RANK},
@@ -195,10 +196,27 @@ local function BuildOnlineList()
 		end
 	end
 
-	-- Shift를 누르고 있으면 등급순, 아니면 선택한 정렬 기준
-	local key = IsShiftKeyDown() and "rankOrder" or SortOption().key
-	table.sort(onlineList, function(a, b) return a[key] < b[key] end)
+	-- Shift를 누르고 있으면 등급순, 아니면 선택한 정렬 기준(역순 가능).
+	-- 값이 같으면 이름순으로 해서 페이지를 넘겨도 순서가 바뀌지 않게 한다.
+	local key, reverse = "rankOrder", false
+	if not IsShiftKeyDown() then
+		key, reverse = SortOption().key, diminfo.SortReverse
+	end
+	table.sort(onlineList, function(a, b)
+		if a[key] ~= b[key] then
+			if reverse then return a[key] > b[key] end
+			return a[key] < b[key]
+		end
+		return a.name < b.name
+	end)
 	return #onlineList, totalCount
+end
+
+-- 툴팁 아래에 보여 줄 정렬 기준 이름 (역순이면 표시)
+local function SortLabel()
+	local label = SortOption().label
+	if diminfo.SortReverse then label = label.." ("..L["Reverse"]..")" end
+	return label
 end
 
 -- 파티원은 회색 *, 본인은 초록 *
@@ -309,6 +327,8 @@ Stat:SetScript("OnMouseUp", function(self, btn)
 		local inviteMenu = rootDescription:CreateButton(INVITE)
 		local whisperMenu = rootDescription:CreateButton(CHAT_MSG_WHISPER_INFORM)
 		local sortMenu = rootDescription:CreateButton(L["Sorting"])
+		inviteMenu:SetScrollMode(MENU_MAX_HEIGHT)
+		whisperMenu:SetScrollMode(MENU_MAX_HEIGHT)
 
 		-- 본인을 뺀 접속 중인 길드원
 		for _, info in ipairs(onlineList) do
@@ -331,24 +351,41 @@ Stat:SetScript("OnMouseUp", function(self, btn)
 			end
 		end
 
-		for i, option in ipairs(sortOptions) do
-			sortMenu:CreateButton(option.label, function()
+		-- 지금 기준을 한 번 더 고르면 정렬 방향을 뒤집고, 다른 기준을 고르면 그 기준의 정방향으로
+		local function IsSelected(i) return diminfo.Sort == i end
+		local function SetSelected(i)
+			if diminfo.Sort == i then
+				diminfo.SortReverse = not diminfo.SortReverse
+			else
 				diminfo.Sort = i
-			end)
+				diminfo.SortReverse = false
+			end
+			return MenuResponse.CloseAll
+		end
+		for i, option in ipairs(sortOptions) do
+			local label = (i == diminfo.Sort) and SortLabel() or option.label
+			sortMenu:CreateRadio(label, IsSelected, SetSelected, i)
 		end
 
 		rootDescription:CreateButton(GUILD_AND_COMMUNITIES, ToggleGuildFrame)
 	end)
 end)
 
--- 툴팁: 접속 중인 길드원 목록
-Stat:SetScript("OnEnter", function(self)
-	if not IsInGuild() then return end
+-- 툴팁: 접속 중인 길드원 목록. PAGE_SIZE명씩 나눠 보여 주고, 마우스 휠로 페이지를 넘긴다.
+local page = 1
+local function ShowTooltip(self, rebuild)
+	local online, total = #onlineList, totalCount
+	if rebuild then
+		online, total = BuildOnlineList()
+		if not online then return end
+	end
 
-	-- 서버에 최신 명단을 요청하고(응답은 GUILD_ROSTER_UPDATE), 지금 가진 데이터로 즉시 전체 확인
-	C_GuildInfo.GuildRoster()
-	local online, total = BuildOnlineList()
-	if not online then return end
+	local pages = math.max(1, math.ceil(online / PAGE_SIZE))
+	page = math.min(math.max(page, 1), pages)
+	local first = (page - 1) * PAGE_SIZE + 1
+	local last = math.min(online, page * PAGE_SIZE)
+	-- 페이지가 여럿일 때만 휠을 받는다(평소에는 바 위에서도 카메라 확대/축소가 그대로 되도록)
+	self:EnableMouseWheel(pages > 1)
 
 	local clubId = GetGuildClubId()
 	local clubInfo = clubId and C_Club.GetClubInfo(clubId)
@@ -369,13 +406,8 @@ Stat:SetScript("OnEnter", function(self)
 
 	local myZone = GetRealZoneText()
 	local shift = IsShiftKeyDown()
-	for i, info in ipairs(onlineList) do
-		-- 최대 MAX_SHOWN명까지만 표시하고, 나머지는 인원 수만 알려 준다
-		if i > MAX_SHOWN then
-			GameTooltip:AddLine(format("%s %d", FRIENDS_LIST_ONLINE, #onlineList - MAX_SHOWN), ttsubh.r, ttsubh.g, ttsubh.b)
-			break
-		end
-
+	for i = first, last do
+		local info = onlineList[i]
 		local zonec = (myZone == info.zone) and activezone or inactivezone
 		local classc = CLASS_COLORS[info.classFile] or HIGHLIGHT_FONT_COLOR
 		local levelc = GetQuestDifficultyColor(info.level)
@@ -394,8 +426,35 @@ Stat:SetScript("OnEnter", function(self)
 		end
 	end
 
-	F.AddFooter(L["Sorting by:"].."|cff55ff55"..SortOption().label)
+	-- 페이지가 여럿이면 지금 보이는 범위: 31-60 / 72  (휠로 넘기기)
+	if pages > 1 then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddDoubleLine(" ", format("%d-%d / %d  (%s)", first, last, online, L["Wheel to page"]), 1, 1, 1, ttsubh.r, ttsubh.g, ttsubh.b)
+	end
+
+	F.AddFooter(L["Sorting by:"].."|cff55ff55"..SortLabel())
 	GameTooltip:Show()
+end
+
+Stat:SetScript("OnEnter", function(self)
+	if not IsInGuild() then return end
+
+	-- 서버에 최신 명단을 요청하고(응답은 GUILD_ROSTER_UPDATE), 지금 가진 데이터로 즉시 전체 확인
+	C_GuildInfo.GuildRoster()
+	page = 1
+	ShowTooltip(self, true)
+end)
+
+-- 휠: 아래로 굴리면 다음 페이지, 위로 굴리면 이전 페이지 (목록은 다시 만들지 않는다)
+Stat:SetScript("OnMouseWheel", function(self, delta)
+	if not GameTooltip:IsOwned(self) then return end
+	page = page - delta
+	ShowTooltip(self, false)
+end)
+
+Stat:SetScript("OnLeave", function(self)
+	GameTooltip:Hide()
+	self:EnableMouseWheel(false)
 end)
 
 Stat:RegisterEvent("PLAYER_ENTERING_WORLD")

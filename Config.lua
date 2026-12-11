@@ -17,6 +17,7 @@ local defaults = {
 	AutoRepair = true,	-- 자동 수리
 	CurrencyMode = "tracked",	-- 소지금 툴팁 화폐 표시 (hidden: 숨김, tracked: 가방에 표시한 화폐, all: 모든 화폐)
 	Sort = 5,			-- 길드 정렬 기준 (1:이름 2:등급 3:레벨 4:지역 5:직업)
+	SortReverse = false,	-- 길드 정렬 역순 (정렬 메뉴에서 지금 기준을 한 번 더 고르면 바뀐다)
 }
 
 -- 더 이상 쓰지 않는 저장값
